@@ -1,0 +1,95 @@
+from datetime import datetime, timezone
+from uuid import uuid4
+
+from sqlalchemy import DateTime, ForeignKey, Integer, String, Text
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from app.database import Base
+
+
+def _now():
+    return datetime.now(timezone.utc)
+
+
+class User(Base):
+    __tablename__ = "users"
+
+    id: Mapped[str] = mapped_column(String, primary_key=True, default=lambda: uuid4().hex)
+    name: Mapped[str] = mapped_column(String(100))
+    role: Mapped[str] = mapped_column(String(20), default="user")
+    token: Mapped[str | None] = mapped_column(String, unique=True, nullable=True)  # müvəqqəti, sonra JWT
+    email: Mapped[str | None] = mapped_column(String, unique=True, nullable=True)
+    password_hash: Mapped[str | None] = mapped_column(String, nullable=True)
+
+    interviews = relationship("Interview", back_populates="owner")
+
+    def to_dict(self):
+        return {"id": self.id, "name": self.name, "role": self.role}
+
+
+class Interview(Base):
+    __tablename__ = "interviews"
+
+    id: Mapped[str] = mapped_column(
+        String, primary_key=True, default=lambda: f"interview_{uuid4().hex[:8]}"
+    )
+    owner_id: Mapped[str] = mapped_column(ForeignKey("users.id"))
+    job_title: Mapped[str] = mapped_column(String(100))
+    job_description: Mapped[str] = mapped_column(Text)
+    mode: Mapped[str] = mapped_column(String(10), default="text")
+    status: Mapped[str] = mapped_column(String(20), default="ready")
+    score: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=_now)
+
+    owner = relationship("User", back_populates="interviews")
+    questions = relationship("Question", back_populates="interview", cascade="all, delete-orphan")
+
+    def to_dict(self):
+        return {
+            "id": self.id,
+            "ownerId": self.owner_id,
+            "jobTitle": self.job_title,
+            "jobDescription": self.job_description,
+            "mode": self.mode,
+            "status": self.status,
+            "score": self.score,
+            "createdAt": self.created_at.strftime("%Y-%m-%dT%H:%M:%SZ"),
+        }
+
+
+class Question(Base):
+    __tablename__ = "questions"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    interview_id: Mapped[str] = mapped_column(ForeignKey("interviews.id"))
+    text: Mapped[str] = mapped_column(Text)
+    position: Mapped[int] = mapped_column(Integer, default=1)
+
+    interview = relationship("Interview", back_populates="questions")
+    answers = relationship("Answer", back_populates="question", cascade="all, delete-orphan")
+
+
+class Answer(Base):
+    __tablename__ = "answers"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    question_id: Mapped[int] = mapped_column(ForeignKey("questions.id"))
+    text: Mapped[str | None] = mapped_column(Text, nullable=True)
+    audio_path: Mapped[str | None] = mapped_column(String, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=_now)
+
+    question = relationship("Question", back_populates="answers")
+    feedback = relationship("Feedback", back_populates="answer", uselist=False, cascade="all, delete-orphan")
+
+
+class Feedback(Base):
+    __tablename__ = "feedback"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    answer_id: Mapped[int] = mapped_column(ForeignKey("answers.id"), unique=True)
+    relevance: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    structure: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    clarity: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    comments: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+    answer = relationship("Answer", back_populates="feedback")
