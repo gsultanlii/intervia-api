@@ -1,27 +1,22 @@
-from datetime import datetime, timezone
-from itertools import count
 from typing import Literal, Optional
 
 from fastapi import APIRouter, Depends, Query, Response
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
 
 from app.auth import get_current_user
-from app.mock_data import INTERVIEWS
+from app.database import get_db
+from app.models import Interview, User
 from app.responses import ApiError, success
 from app.schemas import InterviewCreate, InterviewUpdate
 
 router = APIRouter(prefix="/api/v1/interviews", tags=["interviews"])
 
-_id_counter = count(5)  # interview_1..4 already exist
 
-
-def _can_access(interview: dict, user: dict) -> bool:
-    return user["role"] == "admin" or interview["ownerId"] == user["id"]
-
-
-def _get_accessible(interview_id: str, user: dict) -> dict:
+def _get_accessible(db: Session, interview_id: str, user: User) -> Interview:
     """404 for missing AND for other users' interviews (hides existence)."""
-    interview = INTERVIEWS.get(interview_id)
-    if interview is None or not _can_access(interview, user):
+    interview = db.get(Interview, interview_id)
+    if interview is None or (user.role != "admin" and interview.owner_id != user.id):
         raise ApiError(404, "NOT_FOUND", "Interview not found.")
     return interview
 
@@ -31,61 +26,80 @@ def list_interviews(
     page: int = Query(1, ge=1),
     perPage: int = Query(10, ge=1, le=100),
     status: Optional[Literal["ready", "in_progress", "completed"]] = None,
-    user: dict = Depends(get_current_user),
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
 ):
-    items = [i for i in INTERVIEWS.values() if _can_access(i, user)]
+    query = select(Interview)
+    if user.role != "admin":
+        query = query.where(Interview.owner_id == user.id)
     if status:
-        items = [i for i in items if i["status"] == status]
-    total = len(items)
-    start = (page - 1) * perPage
+        query = query.where(Interview.status == status)
+
+    total = db.scalar(select(func.count()).select_from(query.subquery()))
+    items = db.scalars(
+        query.order_by(Interview.created_at).offset((page - 1) * perPage).limit(perPage)
+    ).all()
     return success(
         "Interviews retrieved successfully.",
-        items[start : start + perPage],
+        [i.to_dict() for i in items],
         meta={"total": total, "page": page, "perPage": perPage},
     )
 
 
 @router.get("/{interview_id}")
-def get_interview(interview_id: str, user: dict = Depends(get_current_user)):
-    interview = _get_accessible(interview_id, user)
-    return success("Interview retrieved successfully.", interview)
+def get_interview(
+    interview_id: str, user: User = Depends(get_current_user), db: Session = Depends(get_db)
+):
+    interview = _get_accessible(db, interview_id, user)
+    return success("Interview retrieved successfully.", interview.to_dict())
 
 
 @router.post("", status_code=201)
 def create_interview(
-    body: InterviewCreate, response: Response, user: dict = Depends(get_current_user)
+    body: InterviewCreate,
+    response: Response,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
 ):
-    new_id = f"interview_{next(_id_counter)}"
-    interview = {
-        "id": new_id,
-        "ownerId": user["id"],
-        "jobTitle": body.jobTitle,
-        "jobDescription": body.jobDescription,
-        "mode": body.mode,
-        "status": "ready",
-        "score": None,
-        "createdAt": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-    }
-    INTERVIEWS[new_id] = interview
-    response.headers["Location"] = f"/api/v1/interviews/{new_id}"
-    return success("Interview created successfully.", interview)
+    interview = Interview(
+        owner_id=user.id,
+        job_title=body.jobTitle,
+        job_description=body.jobDescription,
+        mode=body.mode,
+        status="ready",
+    )
+    db.add(interview)
+    db.commit()
+    db.refresh(interview)
+    response.headers["Location"] = f"/api/v1/interviews/{interview.id}"
+    return success("Interview created successfully.", interview.to_dict())
 
 
 @router.put("/{interview_id}")
 def update_interview(
-    interview_id: str, body: InterviewUpdate, user: dict = Depends(get_current_user)
+    interview_id: str,
+    body: InterviewUpdate,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
 ):
-    interview = _get_accessible(interview_id, user)
-    if interview["status"] == "completed":
-        raise ApiError(
-            409, "CONFLICT", "A completed interview cannot be modified."
-        )
-    interview.update(body.model_dump())
-    return success("Interview updated successfully.", interview)
+    interview = _get_accessible(db, interview_id, user)
+    if interview.status == "completed":
+        raise ApiError(409, "CONFLICT", "A completed interview cannot be modified.")
+    interview.job_title = body.jobTitle
+    interview.job_description = body.jobDescription
+    interview.mode = body.mode
+    interview.status = body.status
+    interview.score = body.score
+    db.commit()
+    db.refresh(interview)
+    return success("Interview updated successfully.", interview.to_dict())
 
 
 @router.delete("/{interview_id}")
-def delete_interview(interview_id: str, user: dict = Depends(get_current_user)):
-    _get_accessible(interview_id, user)
-    del INTERVIEWS[interview_id]
+def delete_interview(
+    interview_id: str, user: User = Depends(get_current_user), db: Session = Depends(get_db)
+):
+    interview = _get_accessible(db, interview_id, user)
+    db.delete(interview)
+    db.commit()
     return success("Interview deleted successfully.", None)
