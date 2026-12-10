@@ -5,6 +5,7 @@ from app.auth import get_current_user
 from app.database import Base, SessionLocal, engine
 from app.greeting import router as greeting_router
 from app.interviews import router as interviews_router
+from app.auth_routes import router as auth_router
 from app.models import User
 from app.responses import register_error_handlers, success
 from app.seed import seed
@@ -17,6 +18,7 @@ app = FastAPI(title="Intervia API", version="1.0.0")
 register_error_handlers(app)
 app.include_router(greeting_router)
 app.include_router(interviews_router)
+app.include_router(auth_router)
 
 
 @app.get("/health")
