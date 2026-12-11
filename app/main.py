@@ -9,12 +9,19 @@ from app.auth_routes import router as auth_router
 from app.models import User
 from app.responses import register_error_handlers, success
 from app.seed import seed
+from fastapi.middleware.cors import CORSMiddleware
 
 Base.metadata.create_all(engine)
 with SessionLocal() as _db:
     seed(_db)
 
 app = FastAPI(title="Intervia API", version="1.0.0")
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:5173"],
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 register_error_handlers(app)
 app.include_router(greeting_router)
 app.include_router(interviews_router)
