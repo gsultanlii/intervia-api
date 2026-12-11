@@ -93,3 +93,28 @@ class Feedback(Base):
     comments: Mapped[str | None] = mapped_column(Text, nullable=True)
 
     answer = relationship("Answer", back_populates="feedback")
+
+
+class CV(Base):
+    __tablename__ = "cvs"
+
+    id: Mapped[str] = mapped_column(
+        String, primary_key=True, default=lambda: f"cv_{uuid4().hex[:8]}"
+    )
+    owner_id: Mapped[str] = mapped_column(ForeignKey("users.id"))
+    filename: Mapped[str] = mapped_column(String(255))
+    text: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=_now)
+
+    def to_dict(self, include_text: bool = False):
+        data = {
+            "id": self.id,
+            "ownerId": self.owner_id,
+            "filename": self.filename,
+            "textLength": len(self.text),
+            "preview": self.text[:200],
+            "createdAt": self.created_at.strftime("%Y-%m-%dT%H:%M:%SZ"),
+        }
+        if include_text:
+            data["text"] = self.text
+        return data
