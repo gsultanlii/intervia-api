@@ -5,6 +5,7 @@ import Dashboard from "./pages/Dashboard.jsx";
 import Cvs from "./pages/Cvs.jsx";
 import NewInterview from "./pages/NewInterview.jsx";
 import InterviewDetail from "./pages/InterviewDetail.jsx";
+import Profile from "./pages/Profile.jsx";
 import Layout from "./components/Layout.jsx";
 import { getToken } from "./api.js";
 
@@ -22,6 +23,7 @@ export default function App() {
         <Route path="/cvs" element={<Cvs />} />
         <Route path="/interviews/new" element={<NewInterview />} />
         <Route path="/interviews/:id" element={<InterviewDetail />} />
+        <Route path="/profile" element={<Profile />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

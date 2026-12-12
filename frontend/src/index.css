@@ -58,3 +58,39 @@ textarea { padding:10px 12px; border:1px solid #cfd2e6; border-radius:10px; font
 .scores { display:flex; gap:12px; margin-bottom:10px; }
 .score { flex:1; background:var(--card); padding:10px; border-radius:10px; display:flex; flex-direction:column; gap:2px; }
 .badge { background:rgba(91,75,219,.12); color:var(--primary); padding:6px 12px; border-radius:20px; font-size:14px; font-weight:600; }
+
+.header-right { display:flex; align-items:center; gap:12px; }
+.user-chip { display:flex; align-items:center; gap:8px; text-decoration:none; color:var(--text); padding:4px 8px; border-radius:20px; }
+.user-chip.active { background:rgba(91,75,219,.12); }
+.avatar { width:30px; height:30px; border-radius:50%; background:var(--primary); color:#fff;
+  display:inline-flex; align-items:center; justify-content:center; font-weight:600; font-size:14px; }
+.avatar.big { width:56px; height:56px; font-size:22px; }
+.profile-head { display:flex; align-items:center; gap:14px; margin-bottom:8px; }
+
+.stats { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin:16px 0 8px; }
+.stat { background:var(--card); padding:16px; border-radius:14px; display:flex; flex-direction:column; gap:6px;
+  box-shadow:0 4px 16px rgba(0,0,0,.05); }
+.stat strong { font-size:24px; }
+.panel.wide { max-width:none; }
+
+.chart { display:flex; align-items:flex-end; gap:12px; height:200px; padding-top:8px; }
+.bar-col { flex:1; height:100%; display:flex; flex-direction:column; justify-content:flex-end; align-items:center; gap:4px; min-width:0; }
+.bar { width:100%; max-width:48px; background:var(--primary); border-radius:8px 8px 0 0; min-height:4px; }
+.bar-value { font-size:12px; font-weight:600; }
+.bar-label { font-size:11px; color:var(--muted); white-space:nowrap; }
+
+.item-main { display:flex; flex-direction:column; gap:2px; }
+.item-side { display:flex; align-items:center; gap:10px; }
+.status { font-size:12px; padding:4px 10px; border-radius:20px; background:rgba(107,112,144,.15); color:var(--muted); }
+.status.in_progress { background:rgba(240,160,30,.15); color:#b9790b; }
+.status.completed { background:rgba(40,160,90,.15); color:#1f8a4c; }
+button.danger { color:var(--err); }
+
+@media (max-width: 700px) {
+  header { flex-wrap:wrap; gap:10px; }
+  nav { order:3; width:100%; overflow-x:auto; }
+  .user-name { display:none; }
+  .stats { grid-template-columns:repeat(2,1fr); }
+  .item { flex-direction:column; align-items:flex-start; gap:10px; }
+  .scores { flex-direction:column; }
+}
