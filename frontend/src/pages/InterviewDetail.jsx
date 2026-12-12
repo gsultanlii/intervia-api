@@ -2,32 +2,144 @@ import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { api } from "../api.js";
 
+function Scores({ fb }) {
+  const items = [
+    ["Relevance", fb.relevance],
+    ["Structure", fb.structure],
+    ["Clarity", fb.clarity],
+  ];
+  return (
+    <div className="scores">
+      {items.map(([label, value]) => (
+        <div key={label} className="score">
+          <span className="muted">{label}</span>
+          <strong>{value}/10</strong>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function QuestionCard({ index, question, answer, onSubmit }) {
+  const [text, setText] = useState(answer?.text || "");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const fb = answer?.feedback;
+
+  async function submit(e) {
+    e.preventDefault();
+    setError("");
+    setLoading(true);
+    try {
+      await onSubmit(question.id, text);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <div className="qcard">
+      <div className="qhead">
+        <span className="qnum">{index + 1}</span>
+        <p>{question.text}</p>
+      </div>
+      <form onSubmit={submit}>
+        <textarea
+          rows="4"
+          placeholder="Type your answer (at least 10 characters)..."
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+        />
+        {error && <div className="error">{error}</div>}
+        <button disabled={loading || text.trim().length < 10}>
+          {loading ? "Evaluating..." : fb ? "Submit again" : "Submit answer"}
+        </button>
+      </form>
+      {fb && (
+        <div className="feedback">
+          <Scores fb={fb} />
+          {fb.summary && <p>{fb.summary}</p>}
+          {fb.strengths?.length > 0 && (
+            <>
+              <h4>Strengths</h4>
+              <ul>{fb.strengths.map((s, i) => <li key={i}>{s}</li>)}</ul>
+            </>
+          )}
+          {fb.improvements?.length > 0 && (
+            <>
+              <h4>To improve</h4>
+              <ul>{fb.improvements.map((s, i) => <li key={i}>{s}</li>)}</ul>
+            </>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function InterviewDetail() {
   const { id } = useParams();
   const [interview, setInterview] = useState(null);
   const [questions, setQuestions] = useState([]);
+  const [answers, setAnswers] = useState({});
   const [error, setError] = useState("");
 
+  async function loadInterview() {
+    const data = await api(`/api/v1/interviews/${id}`);
+    setInterview(data);
+  }
+
   useEffect(() => {
-    api(`/api/v1/interviews/${id}`).then(setInterview).catch((e) => setError(e.message));
+    loadInterview().catch((e) => setError(e.message));
     api(`/api/v1/interviews/${id}/questions`)
       .then((d) => setQuestions(Array.isArray(d) ? d : d?.items || []))
       .catch((e) => setError(e.message));
+    api(`/api/v1/interviews/${id}/answers`)
+      .then((d) => {
+        const map = {};
+        (Array.isArray(d) ? d : []).forEach((a) => (map[a.questionId] = a));
+        setAnswers(map);
+      })
+      .catch((e) => setError(e.message));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
+
+  async function submitAnswer(questionId, text) {
+    const saved = await api(`/api/v1/interviews/${id}/questions/${questionId}/answer`, {
+      method: "POST",
+      body: { text },
+    });
+    setAnswers((prev) => ({ ...prev, [questionId]: saved }));
+    loadInterview().catch(() => {});
+  }
+
+  const answered = Object.keys(answers).length;
 
   return (
     <div>
       <Link to="/" className="muted">← Back to interviews</Link>
-      <h2>{interview?.jobTitle || interview?.job_title || "Interview"}</h2>
+      <div className="row">
+        <h2>{interview?.jobTitle || "Interview"}</h2>
+        {interview?.score != null && <span className="badge">Overall score: {interview.score}/100</span>}
+      </div>
       {error && <div className="error">{error}</div>}
-      <h3>Interview questions</h3>
+      <p className="muted">
+        {answered} of {questions.length} questions answered
+      </p>
       {questions.length === 0 && <p className="muted">No questions yet.</p>}
-      <ol className="questions">
-        {questions.map((q) => (
-          <li key={q.id}>{q.text}</li>
+      <div className="qlist">
+        {questions.map((q, i) => (
+          <QuestionCard
+            key={`${q.id}-${answers[q.id]?.id || 0}`}
+            index={i}
+            question={q}
+            answer={answers[q.id]}
+            onSubmit={submitAnswer}
+          />
         ))}
-      </ol>
-      <p className="muted">Answering by text or voice and AI feedback come next.</p>
+      </div>
     </div>
   );
 }
