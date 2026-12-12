@@ -70,3 +70,60 @@ def generate_questions(job_title: str, job_description: str, cv_text: str, count
     if not questions:
         raise ApiError(502, "AI_FAILED", "The AI service returned no questions.")
     return questions[:count]
+
+
+
+MOCK_FEEDBACK_NOTE = "This is mock feedback for development."
+
+
+def evaluate_answer(job_title: str, question: str, answer: str) -> dict:
+    """Returns {relevance, structure, clarity (0-10), summary, strengths, improvements}."""
+    if _mock_enabled():
+        words = len(answer.split())
+        base = 4 if words < 30 else 6 if words < 80 else 8
+        return {
+            "relevance": min(10, base + 1),
+            "structure": base,
+            "clarity": min(10, base + 1),
+            "summary": f"Your answer has {words} words. {MOCK_FEEDBACK_NOTE}",
+            "strengths": ["You addressed the question directly."],
+            "improvements": [
+                "Add a concrete example with measurable results.",
+                "Use a clear structure: situation, action, result.",
+            ],
+        }
+
+    system = (
+        "You are an experienced interviewer evaluating a candidate's answer. "
+        "Score relevance, structure and clarity as integers from 0 to 10. "
+        "Return ONLY a JSON object: "
+        '{"relevance": 0, "structure": 0, "clarity": 0, "summary": "...", '
+        '"strengths": ["..."], "improvements": ["..."]}'
+    )
+    user = f"Job title: {job_title}\n\nQuestion: {question}\n\nCandidate answer:\n{answer[:5000]}"
+    try:
+        resp = _get_client().chat.completions.create(
+            model=os.getenv("OPENAI_MODEL", "gpt-4o-mini"),
+            messages=[{"role": "system", "content": system}, {"role": "user", "content": user}],
+            response_format={"type": "json_object"},
+            max_tokens=600,
+            temperature=0.3,
+        )
+        data = json.loads(resp.choices[0].message.content)
+
+        def score(key):
+            return max(0, min(10, int(data[key])))
+
+        return {
+            "relevance": score("relevance"),
+            "structure": score("structure"),
+            "clarity": score("clarity"),
+            "summary": str(data.get("summary", "")),
+            "strengths": [str(s) for s in data.get("strengths", [])][:5],
+            "improvements": [str(s) for s in data.get("improvements", [])][:5],
+        }
+    except ApiError:
+        raise
+    except Exception as exc:
+        print(f"[AI ERROR] {type(exc).__name__}: {exc}")
+        raise ApiError(502, "AI_FAILED", "The AI service failed to evaluate the answer.")

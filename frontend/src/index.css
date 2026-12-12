@@ -44,3 +44,17 @@ textarea { padding:10px 12px; border:1px solid #cfd2e6; border-radius:10px; font
   width:26px; height:26px; flex-shrink:0; border-radius:50%; background:rgba(91,75,219,.12);
   color:var(--primary); font-size:13px; font-weight:600; line-height:1;
   display:flex; align-items:center; justify-content:center; }
+
+  .qlist { display:flex; flex-direction:column; gap:16px; margin:12px 0 40px; }
+.qcard { background:var(--card); padding:18px; border-radius:14px; box-shadow:0 4px 16px rgba(0,0,0,.05); }
+.qcard form { display:flex; flex-direction:column; gap:8px; }
+.qhead { display:flex; align-items:flex-start; gap:12px; margin-bottom:10px; }
+.qhead p { margin:0; line-height:1.5; font-weight:500; }
+.qnum { flex-shrink:0; width:26px; height:26px; border-radius:50%; background:rgba(91,75,219,.12);
+  color:var(--primary); font-size:13px; font-weight:600; display:flex; align-items:center; justify-content:center; }
+.feedback { margin-top:14px; padding:14px; border-radius:12px; background:rgba(91,75,219,.07); }
+.feedback h4 { margin:12px 0 4px; }
+.feedback ul { margin:0; padding-left:20px; }
+.scores { display:flex; gap:12px; margin-bottom:10px; }
+.score { flex:1; background:var(--card); padding:10px; border-radius:10px; display:flex; flex-direction:column; gap:2px; }
+.badge { background:rgba(91,75,219,.12); color:var(--primary); padding:6px 12px; border-radius:20px; font-size:14px; font-weight:600; }
