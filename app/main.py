@@ -10,6 +10,7 @@ from app.models import User
 from app.responses import register_error_handlers, success
 from app.seed import seed
 from fastapi.middleware.cors import CORSMiddleware
+from app.questions import router as questions_router
 from app.cv import router as cv_router
 Base.metadata.create_all(engine)
 with SessionLocal() as _db:
@@ -27,6 +28,7 @@ app.include_router(greeting_router)
 app.include_router(interviews_router)
 app.include_router(auth_router)
 app.include_router(cv_router)
+app.include_router(questions_router)
 
 @app.get("/health")
 def health():
