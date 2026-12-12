@@ -5,6 +5,7 @@ from sqlalchemy.orm import Session
 
 from app.auth import get_current_user
 from app.database import get_db
+from app.login_guard import record_failure, record_success
 from app.models import User
 from app.responses import ApiError
 from app.security import create_access_token, hash_password, verify_password
@@ -54,8 +55,10 @@ def login(body: LoginBody, db: Session = Depends(get_db)):
 
     # same message for unknown email and wrong password
     if user is None or not user.password_hash or not verify_password(body.password, user.password_hash):
+        record_failure(email)
         raise ApiError(401, "INVALID_CREDENTIALS", "Email or password is incorrect.")
 
+    record_success(email)
     return {
         "success": True,
         "message": "Logged in successfully.",
