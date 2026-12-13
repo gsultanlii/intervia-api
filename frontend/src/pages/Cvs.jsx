@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { api } from "../api.js";
+import Spinner from "../components/Spinner.jsx";
 
 export default function Cvs() {
   const [cvs, setCvs] = useState(null);
@@ -52,6 +53,7 @@ export default function Cvs() {
         <button disabled={!file || loading}>{loading ? "Uploading..." : "Upload"}</button>
       </form>
       {error && <div className="error">{error}</div>}
+      {cvs === null && !error && <Spinner />}
       {cvs?.length === 0 && <p className="muted">No CVs uploaded yet.</p>}
       <div className="list">
         {cvs?.map((c) => (

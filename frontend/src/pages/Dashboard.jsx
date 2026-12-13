@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../api.js";
+import Spinner from "../components/Spinner.jsx";
 
 const STATUS = {
   ready: "Not started",
@@ -73,7 +74,7 @@ export default function Dashboard() {
         <Link className="btn" to="/interviews/new">+ New interview</Link>
       </div>
       {error && <div className="error">{error}</div>}
-      {items === null && !error && <p className="muted">Loading...</p>}
+      {items === null && !error && <Spinner />}
 
       {items !== null && (
         <>

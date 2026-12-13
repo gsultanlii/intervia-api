@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { api, clearToken } from "../api.js";
+import Spinner from "../components/Spinner.jsx";
 
 const ROLES = { candidate: "Candidate", hr: "HR professional", user: "User" };
 
@@ -17,7 +18,7 @@ export default function Profile() {
     <div>
       <h2>Profile</h2>
       {error && <div className="error">{error}</div>}
-      {!me && !error && <p className="muted">Loading...</p>}
+      {!me && !error && <Spinner />}
       {me && (
         <div className="panel">
           <div className="profile-head">
