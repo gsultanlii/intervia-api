@@ -2,6 +2,17 @@ import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { api } from "../api.js";
 
+const canSpeak = typeof window !== "undefined" && "speechSynthesis" in window;
+
+function speak(text) {
+  if (!canSpeak) return;
+  window.speechSynthesis.cancel();
+  const utter = new SpeechSynthesisUtterance(text);
+  utter.lang = "en-US";
+  utter.rate = 0.95;
+  window.speechSynthesis.speak(utter);
+}
+
 function Scores({ fb }) {
   const items = [
     ["Relevance", fb.relevance],
@@ -44,6 +55,16 @@ function QuestionCard({ index, question, answer, onSubmit }) {
       <div className="qhead">
         <span className="qnum">{index + 1}</span>
         <p>{question.text}</p>
+        {canSpeak && (
+          <button
+            type="button"
+            className="ghost listen"
+            onClick={() => speak(question.text)}
+            title="Read the question aloud"
+          >
+            🔊 Listen
+          </button>
+        )}
       </div>
       <form onSubmit={submit}>
         <textarea
@@ -103,6 +124,9 @@ export default function InterviewDetail() {
         setAnswers(map);
       })
       .catch((e) => setError(e.message));
+    return () => {
+      if (canSpeak) window.speechSynthesis.cancel();
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
 
@@ -119,7 +143,7 @@ export default function InterviewDetail() {
 
   return (
     <div>
-      <Link to="/" className="muted">← Back to interviews</Link>
+      <Link to="/" className="muted">← Back to dashboard</Link>
       <div className="row">
         <h2>{interview?.jobTitle || "Interview"}</h2>
         {interview?.score != null && <span className="badge">Overall score: {interview.score}/100</span>}

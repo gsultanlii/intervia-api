@@ -94,3 +94,5 @@ button.danger { color:var(--err); }
   .item { flex-direction:column; align-items:flex-start; gap:10px; }
   .scores { flex-direction:column; }
 }
+
+.qhead .listen { margin:0 0 0 auto; padding:4px 10px; flex-shrink:0; font-size:13px; }

@@ -15,14 +15,25 @@ export default function Layout() {
       });
   }, [nav]);
 
+  const isHr = me?.role === "hr";
+
   return (
     <div className="page">
       <header>
         <strong className="logo">Intervia</strong>
         <nav>
-          <NavLink to="/" end>Dashboard</NavLink>
-          <NavLink to="/cvs">My CVs</NavLink>
-          <NavLink to="/interviews/new">New interview</NavLink>
+          {isHr ? (
+            <>
+              <NavLink to="/hr/positions">Job positions</NavLink>
+              <NavLink to="/hr/candidates">Candidates</NavLink>
+            </>
+          ) : (
+            <>
+              <NavLink to="/" end>Dashboard</NavLink>
+              <NavLink to="/cvs">My CVs</NavLink>
+              <NavLink to="/interviews/new">New interview</NavLink>
+            </>
+          )}
         </nav>
         <div className="header-right">
           <NavLink to="/profile" className="user-chip">
