@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { api } from "../api.js";
+import { api, transcribeAudio } from "../api.js";
+import VoiceRecorder from "../components/VoiceRecorder.jsx";
 
 const canSpeak = typeof window !== "undefined" && "speechSynthesis" in window;
 
@@ -72,6 +73,11 @@ function QuestionCard({ index, question, answer, onSubmit }) {
           placeholder="Type your answer (at least 10 characters)..."
           value={text}
           onChange={(e) => setText(e.target.value)}
+        />
+        <VoiceRecorder
+          transcribe={transcribeAudio}
+          onTranscript={(t) => setText((prev) => (prev.trim() ? `${prev.trim()} ${t}` : t))}
+          disabled={loading}
         />
         {error && <div className="error">{error}</div>}
         <button disabled={loading || text.trim().length < 10}>

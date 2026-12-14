@@ -35,3 +35,10 @@ export async function api(path, { method = "GET", body, form } = {}) {
 export function pickToken(data) {
   return data?.token || data?.access_token || data?.accessToken || data?.jwt;
 }
+
+export async function transcribeAudio(blob) {
+  const form = new FormData();
+  form.append("file", blob, "answer");
+  const data = await api("/api/v1/transcribe", { method: "POST", form });
+  return data.text;
+}

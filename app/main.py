@@ -18,6 +18,7 @@ from app.monitoring import record, start_watchdog
 from app.questions import router as questions_router
 from app.responses import register_error_handlers, success
 from app.seed import seed
+from app.transcribe import router as transcribe_router
 
 os.makedirs("logs", exist_ok=True)
 logging.basicConfig(
@@ -61,7 +62,7 @@ app.include_router(auth_router)
 app.include_router(cv_router)
 app.include_router(questions_router)
 app.include_router(answers_router)
-
+app.include_router(transcribe_router)
 start_watchdog()
 
 
