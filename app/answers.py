@@ -73,6 +73,10 @@ def submit_answer(
     # Evaluate first: if the AI fails, the previous answer is kept.
     result = evaluate_answer(interview.job_title, question.text, body.text)
 
+    # Delete the old feedback first: a bulk DELETE does not cascade, and
+    # PostgreSQL enforces the foreign key from feedback to answers.
+    old_answer_ids = select(Answer.id).where(Answer.question_id == question.id)
+    db.execute(delete(Feedback).where(Feedback.answer_id.in_(old_answer_ids)))
     db.execute(delete(Answer).where(Answer.question_id == question.id))
     answer = Answer(question_id=question.id, text=body.text)
     answer.feedback = Feedback(
