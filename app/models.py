@@ -118,3 +118,50 @@ class CV(Base):
         if include_text:
             data["text"] = self.text
         return data
+
+    
+
+class JobPosition(Base):
+    __tablename__ = "job_positions"
+
+    id: Mapped[str] = mapped_column(
+        String, primary_key=True, default=lambda: f"job_{uuid4().hex[:8]}"
+    )
+    owner_id: Mapped[str] = mapped_column(ForeignKey("users.id"))
+    title: Mapped[str] = mapped_column(String(100))
+    description: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=_now)
+
+    questions = relationship(
+        "PositionQuestion",
+        back_populates="job_position",
+        cascade="all, delete-orphan",
+        order_by="PositionQuestion.sort_order",
+    )
+
+    def to_dict(self, include_questions: bool = False):
+        data = {
+            "id": self.id,
+            "ownerId": self.owner_id,
+            "title": self.title,
+            "description": self.description,
+            "questionCount": len(self.questions),
+            "createdAt": self.created_at.strftime("%Y-%m-%dT%H:%M:%SZ"),
+        }
+        if include_questions:
+            data["questions"] = [q.to_dict() for q in self.questions]
+        return data
+
+
+class PositionQuestion(Base):
+    __tablename__ = "position_questions"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    job_position_id: Mapped[str] = mapped_column(ForeignKey("job_positions.id"))
+    text: Mapped[str] = mapped_column(Text)
+    sort_order: Mapped[int] = mapped_column(Integer, default=1)
+
+    job_position = relationship("JobPosition", back_populates="questions")
+
+    def to_dict(self):
+        return {"id": self.id, "text": self.text, "order": self.sort_order}

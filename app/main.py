@@ -13,6 +13,7 @@ from app.cv import router as cv_router
 from app.database import Base, SessionLocal, engine
 from app.greeting import router as greeting_router
 from app.interviews import router as interviews_router
+from app.job_positions import router as job_positions_router
 from app.models import User
 from app.monitoring import record, start_watchdog
 from app.questions import router as questions_router
@@ -63,6 +64,7 @@ app.include_router(cv_router)
 app.include_router(questions_router)
 app.include_router(answers_router)
 app.include_router(transcribe_router)
+app.include_router(job_positions_router)
 start_watchdog()
 
 
