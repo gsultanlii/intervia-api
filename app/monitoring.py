@@ -11,7 +11,7 @@ _lock = threading.Lock()
 _requests: deque = deque()  # (timestamp, duration)
 _ai: deque = deque()  # (timestamp, failed)
 _cv: deque = deque()  # (timestamp, failed)
-
+_stt: deque = deque()  # (timestamp, failed)
 
 def _trim(d: deque, now: float, window: int) -> None:
     while d and d[0][0] < now - window:
@@ -48,6 +48,13 @@ def record(method: str, path: str, status: int, duration: float) -> None:
             _trim(_cv, now, 600)
             if sum(1 for _, f in _cv if f) > 5:
                 send_alert("cv", "[WARNING] Multiple CV upload failures detected. Please check the upload service.")
+
+        if method == "POST" and path == "/api/v1/transcribe":
+            _stt.append((now, status >= 500))
+            _trim(_stt, now, 300)
+            if sum(1 for _, f in _stt if f) > 3:
+                send_alert("stt", "[WARNING] Whisper speech recognition service is experiencing errors.")
+
 
 
 def _db_watchdog() -> None:
