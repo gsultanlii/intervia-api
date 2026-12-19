@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { api, setToken, pickToken } from "../api.js";
+import { api } from "../api.js";
 
 export default function Register() {
   const nav = useNavigate();
@@ -9,22 +9,25 @@ export default function Register() {
   const [loading, setLoading] = useState(false);
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
 
+  function goVerify(sent) {
+    const email = form.email.trim();
+    sessionStorage.setItem("pendingEmail", email);
+    nav("/verify", { state: { email, sent } });
+  }
+
   async function submit(e) {
     e.preventDefault();
     setError("");
     setLoading(true);
     try {
       await api("/api/v1/auth/register", { method: "POST", body: form });
-      const data = await api("/api/v1/auth/login", {
-        method: "POST",
-        body: { email: form.email, password: form.password },
-      });
-      const token = pickToken(data);
-      if (!token) throw new Error("Token not found.");
-      setToken(token);
-      nav(form.role === "hr" ? "/hr/positions" : "/");
+      goVerify(true);
     } catch (err) {
-      setError(err.message);
+      if (err.code === "RESEND_TOO_SOON") {
+        goVerify(false);
+      } else {
+        setError(err.message);
+      }
     } finally {
       setLoading(false);
     }

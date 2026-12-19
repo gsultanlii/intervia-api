@@ -1,6 +1,7 @@
 import { Routes, Route, Navigate } from "react-router-dom";
 import Login from "./pages/Login.jsx";
 import Register from "./pages/Register.jsx";
+import Verify from "./pages/Verify.jsx";
 import Dashboard from "./pages/Dashboard.jsx";
 import Cvs from "./pages/Cvs.jsx";
 import NewInterview from "./pages/NewInterview.jsx";
@@ -19,6 +20,7 @@ export default function App() {
     <Routes>
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
+      <Route path="/verify" element={<Verify />} />
       <Route element={<Private><Layout /></Private>}>
         <Route path="/" element={<Dashboard />} />
         <Route path="/cvs" element={<Cvs />} />
