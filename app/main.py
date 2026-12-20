@@ -12,6 +12,7 @@ from app.auth_routes import router as auth_router
 from app.cv import router as cv_router
 from app.database import Base, SessionLocal, engine
 from app.greeting import router as greeting_router
+from app.hr_review import router as hr_review_router
 from app.interviews import router as interviews_router
 from app.job_positions import router as job_positions_router
 from app.models import User
@@ -20,6 +21,7 @@ from app.open_positions import router as open_positions_router
 from app.questions import router as questions_router
 from app.responses import register_error_handlers, success
 from app.seed import seed
+from app.sharing import router as sharing_router
 from app.transcribe import router as transcribe_router
 
 os.makedirs("logs", exist_ok=True)
@@ -67,6 +69,8 @@ app.include_router(answers_router)
 app.include_router(transcribe_router)
 app.include_router(job_positions_router)
 app.include_router(open_positions_router)
+app.include_router(sharing_router)
+app.include_router(hr_review_router)
 start_watchdog()
 
 

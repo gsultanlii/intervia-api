@@ -1,7 +1,7 @@
 from datetime import datetime, timezone
 from uuid import uuid4
 
-from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String, Text
+from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
@@ -51,6 +51,12 @@ class Interview(Base):
 
     owner = relationship("User", back_populates="interviews")
     questions = relationship("Question", back_populates="interview", cascade="all, delete-orphan")
+    share = relationship(
+        "InterviewShare", back_populates="interview", uselist=False, cascade="all, delete-orphan"
+    )
+    evaluations = relationship(
+        "HrEvaluation", back_populates="interview", cascade="all, delete-orphan"
+    )
 
     def to_dict(self):
         return {
@@ -59,6 +65,7 @@ class Interview(Base):
             "jobTitle": self.job_title,
             "jobDescription": self.job_description,
             "jobPositionId": self.job_position_id,
+            "sharedWithHr": self.share is not None,
             "mode": self.mode,
             "status": self.status,
             "score": self.score,
@@ -173,3 +180,47 @@ class PositionQuestion(Base):
 
     def to_dict(self):
         return {"id": self.id, "text": self.text, "order": self.sort_order}
+
+
+class InterviewShare(Base):
+    """A candidate's consent: this interview is visible to one HR user (FR-14)."""
+
+    __tablename__ = "interview_shares"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    interview_id: Mapped[str] = mapped_column(ForeignKey("interviews.id"), unique=True)
+    hr_id: Mapped[str] = mapped_column(ForeignKey("users.id"))
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=_now)
+
+    interview = relationship("Interview", back_populates="share")
+
+
+class HrEvaluation(Base):
+    """An HR user's rubric scores (1-5) for a shared interview (FR-15)."""
+
+    __tablename__ = "hr_evaluations"
+    __table_args__ = (UniqueConstraint("interview_id", "hr_id"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    interview_id: Mapped[str] = mapped_column(ForeignKey("interviews.id"))
+    hr_id: Mapped[str] = mapped_column(ForeignKey("users.id"))
+    relevance: Mapped[int] = mapped_column(Integer)
+    structure: Mapped[int] = mapped_column(Integer)
+    clarity: Mapped[int] = mapped_column(Integer)
+    communication: Mapped[int] = mapped_column(Integer)
+    comment: Mapped[str | None] = mapped_column(Text, nullable=True)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=_now)
+
+    interview = relationship("Interview", back_populates="evaluations")
+
+    def to_dict(self):
+        scores = [self.relevance, self.structure, self.clarity, self.communication]
+        return {
+            "relevance": self.relevance,
+            "structure": self.structure,
+            "clarity": self.clarity,
+            "communication": self.communication,
+            "average": round(sum(scores) / len(scores), 1),
+            "comment": self.comment or "",
+            "updatedAt": self.updated_at.strftime("%Y-%m-%dT%H:%M:%SZ"),
+        }
