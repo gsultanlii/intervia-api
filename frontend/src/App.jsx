@@ -8,6 +8,8 @@ import InterviewDetail from "./pages/InterviewDetail.jsx";
 import Profile from "./pages/Profile.jsx";
 import ComingSoon from "./pages/ComingSoon.jsx";
 import JobPositions from "./pages/JobPositions.jsx";
+import HrCandidates from "./pages/HrCandidates.jsx";
+import HrReview from "./pages/HrReview.jsx";
 import Layout from "./components/Layout.jsx";
 import { getToken } from "./api.js";
 
@@ -27,10 +29,8 @@ export default function App() {
         <Route path="/interviews/:id" element={<InterviewDetail />} />
         <Route path="/profile" element={<Profile />} />
                 <Route path="/hr/positions" element={<JobPositions />} />
-        <Route
-          path="/hr/candidates"
-          element={<ComingSoon title="Candidates">Review shared candidate profiles and results (FR-14, FR-15).</ComingSoon>}
-        />
+                <Route path="/hr/candidates" element={<HrCandidates />} />
+        <Route path="/hr/candidates/:id" element={<HrReview />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
