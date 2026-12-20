@@ -32,6 +32,41 @@ function Scores({ fb }) {
   );
 }
 
+function SharePanel({ interview, onChange }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  async function toggle() {
+    setError("");
+    setBusy(true);
+    try {
+      const updated = await api(`/api/v1/interviews/${interview.id}/share`, {
+        method: interview.sharedWithHr ? "DELETE" : "PUT",
+      });
+      onChange(updated);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="panel">
+      <strong>Share with the HR professional</strong>
+      <p className="muted">
+        {interview.sharedWithHr
+          ? "The HR professional who created this position can see your answers and feedback, and can score them. You can stop sharing at any time."
+          : "This interview comes from an HR job position. If you share it, the HR professional who created the position can see your answers and feedback. Nothing is shared until you click the button."}
+      </p>
+      {error && <div className="error">{error}</div>}
+      <button className={interview.sharedWithHr ? "ghost" : ""} onClick={toggle} disabled={busy}>
+        {busy ? "Please wait..." : interview.sharedWithHr ? "Stop sharing" : "Share with HR"}
+      </button>
+    </div>
+  );
+}
+
 function QuestionCard({ index, question, answer, onSubmit }) {
   const [text, setText] = useState(answer?.text || "");
   const [loading, setLoading] = useState(false);
@@ -155,6 +190,7 @@ export default function InterviewDetail() {
         {interview?.score != null && <span className="badge">Overall score: {interview.score}/100</span>}
       </div>
       {error && <div className="error">{error}</div>}
+      {interview?.jobPositionId && <SharePanel interview={interview} onChange={setInterview} />}
       <p className="muted">
         {answered} of {questions.length} questions answered
       </p>
