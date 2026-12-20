@@ -16,6 +16,7 @@ from app.interviews import router as interviews_router
 from app.job_positions import router as job_positions_router
 from app.models import User
 from app.monitoring import record, start_watchdog
+from app.open_positions import router as open_positions_router
 from app.questions import router as questions_router
 from app.responses import register_error_handlers, success
 from app.seed import seed
@@ -65,6 +66,7 @@ app.include_router(questions_router)
 app.include_router(answers_router)
 app.include_router(transcribe_router)
 app.include_router(job_positions_router)
+app.include_router(open_positions_router)
 start_watchdog()
 
 
