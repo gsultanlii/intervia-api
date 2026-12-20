@@ -41,6 +41,9 @@ class Interview(Base):
     owner_id: Mapped[str] = mapped_column(ForeignKey("users.id"))
     job_title: Mapped[str] = mapped_column(String(100))
     job_description: Mapped[str] = mapped_column(Text)
+    job_position_id: Mapped[str | None] = mapped_column(
+        ForeignKey("job_positions.id", ondelete="SET NULL"), nullable=True
+    )
     mode: Mapped[str] = mapped_column(String(10), default="text")
     status: Mapped[str] = mapped_column(String(20), default="ready")
     score: Mapped[int | None] = mapped_column(Integer, nullable=True)
@@ -55,6 +58,7 @@ class Interview(Base):
             "ownerId": self.owner_id,
             "jobTitle": self.job_title,
             "jobDescription": self.job_description,
+            "jobPositionId": self.job_position_id,
             "mode": self.mode,
             "status": self.status,
             "score": self.score,
@@ -124,7 +128,6 @@ class CV(Base):
             data["text"] = self.text
         return data
 
-    
 
 class JobPosition(Base):
     __tablename__ = "job_positions"

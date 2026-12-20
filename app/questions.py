@@ -37,6 +37,12 @@ def generate(
     db: Session = Depends(get_db),
 ):
     interview = _get_accessible(db, interview_id, user)
+    if interview.job_position_id is not None:
+        raise ApiError(
+            409,
+            "CONFLICT",
+            "This interview uses the questions of an HR job position and cannot be regenerated.",
+        )
     cv = db.get(CV, body.cvId)
     if cv is None or cv.owner_id != user.id:
         raise ApiError(404, "NOT_FOUND", "CV not found.")
