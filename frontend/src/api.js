@@ -27,7 +27,9 @@ export async function api(path, { method = "GET", body, form } = {}) {
       json?.error?.message ||
       (Array.isArray(json?.detail) ? json.detail[0]?.msg : null) ||
       "Something went wrong.";
-    throw new Error(msg);
+    const err = new Error(msg);
+    err.code = json?.error?.code;
+    throw err;
   }
   return json?.data ?? json;
 }
