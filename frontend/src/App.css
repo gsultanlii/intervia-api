@@ -182,3 +182,9 @@
     border-right-color: var(--border);
   }
 }
+
+/* email verification */
+.code-input { text-align: center; font-size: 1.6rem; letter-spacing: 0.5rem; }
+.notice { background: #eef0ff; color: #3f3a9a; padding: 10px 12px; border-radius: 8px; font-size: 0.9rem; }
+.link-btn { background: none; border: none; box-shadow: none; width: auto; padding: 0; margin: 0; color: #5a4fcf; font: inherit; text-decoration: underline; cursor: pointer; }
+.link-btn:disabled { color: #8b8fa3; cursor: not-allowed; text-decoration: none; }
